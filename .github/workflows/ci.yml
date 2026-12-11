@@ -23,7 +23,28 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Build app
+      # A test build for people without an Apple Developer account: signed ad hoc ("-"),
+      # so macOS asks for confirmation the first time it opens. Releases use scripts/release.sh.
+      - name: Build app (ad hoc signed)
         run: |
           xcodebuild -project MacCleaner.xcodeproj -scheme MacCleaner -configuration Release \
-            -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
+            -destination 'generic/platform=macOS' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
+            build
+
+      - name: Package test DMG
+        run: |
+          APP="build/Build/Products/Release/Mac Cleaner.app"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -info "$APP/Contents/MacOS/Mac Cleaner"
+          mkdir -p dmg-root
+          cp -R "$APP" dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname "Mac Cleaner" -srcfolder dmg-root -ov -format UDZO "MacCleaner-test-${GITHUB_SHA::7}.dmg"
+
+      - name: Upload test DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacCleaner-test-dmg
+          path: MacCleaner-test-*.dmg
+          if-no-files-found: error
