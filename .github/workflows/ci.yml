@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Test CleanerKit
+        run: swift test --package-path Packages/CleanerKit
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app
+        run: |
+          xcodebuild -project MacCleaner.xcodeproj -scheme MacCleaner -configuration Release \
+            -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build

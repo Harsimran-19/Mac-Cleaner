@@ -1,0 +1,13 @@
+.DS_Store
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+Packages/CleanerKit/.build/
+Config/Local.xcconfig
+*.p12
+*.cer
+App/Info.plist
+App/MacCleaner.entitlements

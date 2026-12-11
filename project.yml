@@ -1,0 +1,67 @@
+name: MacCleaner
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+packages:
+  CleanerKit:
+    path: Packages/CleanerKit
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.6.4
+
+targets:
+  MacCleaner:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: App
+    dependencies:
+      - package: CleanerKit
+      - package: Sparkle
+    configFiles:
+      Debug: Config/App.xcconfig
+      Release: Config/App.xcconfig
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Mac Cleaner
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.utilities
+        LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
+        NSHumanReadableCopyright: $(COPYRIGHT_NOTICE)
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+    entitlements:
+      path: App/MacCleaner.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+    settings:
+      base:
+        PRODUCT_NAME: Mac Cleaner
+        # Values come from Config/App.xcconfig and Config/Local.xcconfig.
+        PRODUCT_BUNDLE_IDENTIFIER: $(MC_BUNDLE_IDENTIFIER)
+        DEVELOPMENT_TEAM: $(MC_DEVELOPMENT_TEAM)
+        CODE_SIGN_IDENTITY: $(MC_CODE_SIGN_IDENTITY)
+        MARKETING_VERSION: $(MC_MARKETING_VERSION)
+        CURRENT_PROJECT_VERSION: $(MC_BUILD_NUMBER)
+        PRODUCT_MODULE_NAME: MacCleaner
+        SWIFT_VERSION: "5.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        COMBINE_HIDPI_IMAGES: YES
+        DEAD_CODE_STRIPPING: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+      configs:
+        Release:
+          SWIFT_COMPILATION_MODE: wholemodule
+    scheme:
+      testTargets: []
