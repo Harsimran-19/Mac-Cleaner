@@ -38,6 +38,7 @@ targets:
         SUFeedURL: $(SPARKLE_FEED_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
         SUEnableAutomaticChecks: true
+        ATSApplicationFontsPath: "."
     entitlements:
       path: App/MacCleaner.entitlements
       properties:

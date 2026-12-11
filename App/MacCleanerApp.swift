@@ -9,9 +9,11 @@ struct MacCleanerApp: App {
         Window("Mac Cleaner", id: "main") {
             RootView()
                 .environment(model)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: 1100, minHeight: 720)
+                .preferredColorScheme(.light)
         }
-        .windowToolbarStyle(.unified)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1240, height: 820)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
@@ -29,6 +31,7 @@ struct MacCleanerApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .preferredColorScheme(.light)
         }
     }
 }

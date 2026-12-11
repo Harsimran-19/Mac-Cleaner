@@ -11,50 +11,28 @@ enum SidebarItem: Hashable {
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @State private var sidebarSelection: SidebarItem? = .overview
+    @State private var selection: SidebarItem = .overview
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     var body: some View {
         @Bindable var model = model
 
-        NavigationSplitView {
-            List(selection: $sidebarSelection) {
-                Label("Overview", systemImage: "sparkles")
-                    .tag(SidebarItem.overview)
-
-                Section("Clean Up") {
-                    ForEach(CleanupCategory.allCases) { category in
-                        HStack {
-                            Label(category.title, systemImage: category.symbolName)
-                            Spacer()
-                            if model.report != nil {
-                                Text(Format.bytes(model.totalSize(in: category)))
-                                    .font(.caption)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .tag(SidebarItem.category(category))
-                    }
-                }
-
-                Section("Tools") {
-                    Label("Uninstaller", systemImage: "xmark.app")
-                        .tag(SidebarItem.uninstaller)
-                    Label("History", systemImage: "clock.arrow.circlepath")
-                        .tag(SidebarItem.history)
-                }
-            }
-            .navigationSplitViewColumnWidth(min: 210, ideal: 240)
-        } detail: {
-            VStack(spacing: 0) {
-                if !model.hasFullDiskAccess {
-                    PermissionBanner()
-                }
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+        HStack(spacing: 0) {
+            Sidebar(selection: $selection)
+                .frame(width: 236)
+            Rectangle()
+                .fill(Theme.sidebarBorder)
+                .frame(width: 1)
+            detail
+                .padding(.top, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.window)
         }
+        // The title bar is hidden: the sidebar and page headers sit right under the traffic lights.
+        .ignoresSafeArea(.container, edges: .top)
+        .foregroundStyle(Theme.ink)
+        .font(Theme.font(13))
+        .tint(Theme.ink)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshPermissions()
         }
@@ -66,7 +44,11 @@ struct RootView: View {
                 .environment(model)
         }
         .sheet(item: $model.lastOutcome) { outcome in
-            CleanupResultView(outcome: outcome)
+            CleanupResultView(outcome: outcome) {
+                model.lastOutcome = nil
+                selection = .history
+            }
+            .environment(model)
         }
         .alert(
             "Something went wrong",
@@ -83,9 +65,9 @@ struct RootView: View {
 
     @ViewBuilder
     private var detail: some View {
-        switch sidebarSelection ?? .overview {
+        switch selection {
         case .overview:
-            OverviewView(sidebarSelection: $sidebarSelection)
+            OverviewView(selection: $selection)
         case .category(let category):
             CategoryView(category: category)
                 .id(category)
@@ -97,70 +79,144 @@ struct RootView: View {
     }
 }
 
-struct PermissionBanner: View {
+// MARK: - Sidebar
+
+struct Sidebar: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
+    @Binding var selection: SidebarItem
 
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "lock.shield")
-                .font(.title2)
-                .foregroundStyle(.orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Full Disk Access is off")
-                    .fontWeight(.semibold)
-                Text("Mac Cleaner can't see some app data without it, such as the containers of sandboxed apps, so it may miss leftovers.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                BrandMark(size: 30)
+                Text("Mac Cleaner")
+                    .font(Theme.font(15, .bold))
             }
-            Spacer()
-            Button("Open System Settings") { model.openFullDiskAccessSettings() }
-            Button("Check Again") { model.refreshPermissions() }
+            .padding(.horizontal, 18)
+            .padding(.bottom, 16)
+
+            SidebarRow(title: "Overview", glyph: "overview", isSelected: selection == .overview) {
+                selection = .overview
+            }
+
+            SidebarHeading("Clean up")
+            ForEach(CleanupCategory.allCases) { category in
+                SidebarRow(
+                    title: category.shortTitle,
+                    glyph: category.glyph,
+                    trailing: model.report == nil ? nil : Format.bytes(model.totalSize(in: category)),
+                    isSelected: selection == .category(category)
+                ) {
+                    selection = .category(category)
+                }
+            }
+
+            SidebarHeading("Tools")
+            SidebarRow(title: "Uninstaller", glyph: "uninstaller", isSelected: selection == .uninstaller) {
+                selection = .uninstaller
+            }
+            SidebarRow(title: "History", glyph: "history", isSelected: selection == .history) {
+                selection = .history
+            }
+
+            Spacer(minLength: 16)
+
+            Button {
+                openSettings()
+            } label: {
+                if model.hasFullDiskAccess {
+                    StatusChip(
+                        text: "Full Disk Access is on",
+                        glyph: "shield",
+                        tint: .green,
+                        foreground: Theme.green,
+                        background: Theme.mint
+                    )
+                } else {
+                    StatusChip(
+                        text: "Full Disk Access is off",
+                        glyph: "warn",
+                        tint: .rose,
+                        foreground: Theme.rose,
+                        background: Theme.roseBackground
+                    )
+                }
+            }
+            .buttonStyle(.plain)
+            .help(model.hasFullDiskAccess
+                  ? "Mac Cleaner can see the data of every app."
+                  : "Without Full Disk Access, Mac Cleaner can't see the data of sandboxed apps. Click to open Settings.")
+            .padding(.horizontal, 12)
+            .padding(.bottom, 16)
         }
-        .padding(12)
-        .background(Color.orange.opacity(0.12))
+        .padding(.top, 48)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Theme.sidebar)
     }
 }
 
-struct CleanupResultView: View {
-    let outcome: CleanupOutcome
-    @Environment(\.dismiss) private var dismiss
+private struct SidebarHeading: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label {
-                Text(outcome.movedCount == 0 ? "Nothing was moved" : "Moved \(outcome.movedCount) items to the Trash")
-                    .font(.title2.bold())
-            } icon: {
-                Image(systemName: outcome.failures.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .foregroundStyle(outcome.failures.isEmpty ? .green : .orange)
-            }
+        SectionLabel(text)
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 6)
+    }
+}
 
-            if outcome.movedCount > 0 {
-                Text("About \(Format.bytes(outcome.freedBytes)) will be freed when you empty the Trash. Until then you can put everything back from History.")
-                    .foregroundStyle(.secondary)
-            }
+private struct SidebarRow: View {
+    let title: String
+    let glyph: String
+    var trailing: String?
+    let isSelected: Bool
+    let action: () -> Void
 
-            if !outcome.failures.isEmpty {
-                Text("\(outcome.failures.count) items couldn't be moved:")
-                    .fontWeight(.semibold)
-                List(outcome.failures) { failure in
-                    VStack(alignment: .leading) {
-                        Text(failure.url.lastPathComponent)
-                        Text(failure.message)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Glyph(name: glyph, size: 17)
+                Text(title)
+                    .font(Theme.font(13.5, isSelected ? .bold : .medium))
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                if let trailing {
+                    Text(trailing)
+                        .font(Theme.font(12, .medium))
+                        .foregroundStyle(Theme.inkSecondary)
+                        .monospacedDigit()
                 }
-                .frame(minHeight: 120, maxHeight: 240)
             }
-
-            HStack {
-                Spacer()
-                Button("Done") { dismiss() }
-                    .keyboardShortcut(.defaultAction)
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 12)
+            .frame(height: 35)
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.white)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(Theme.border)
+                        )
+                } else if isHovered {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(Color.white.opacity(0.55))
+                }
             }
+            .contentShape(Rectangle())
         }
-        .padding(24)
-        .frame(width: 480)
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 1)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -22,6 +22,7 @@ final class AppModel {
     var lastOutcome: CleanupOutcome?
     var errorMessage: String?
     var diskStatus: DiskStatus?
+    var volumeName = AppModel.startupVolumeName()
     var userApps: [InstalledApp] = []
     var isLoadingApps = false
 
@@ -141,6 +142,30 @@ final class AppModel {
         )
     }
 
+    /// Items hidden because they need a closer look and "show them" is off.
+    func hiddenLowConfidenceCount(in category: CleanupCategory) -> Int {
+        guard let report, !showLowConfidence else { return 0 }
+        return report.items(in: category).filter { $0.confidence == .low }.count
+    }
+
+    /// The biggest visible items across every category.
+    func largestItems(limit: Int) -> [CleanableItem] {
+        guard let report else { return [] }
+        return Array(
+            report.items
+                .filter { showLowConfidence || $0.confidence != .low }
+                .sorted { $0.sizeInBytes > $1.sizeInBytes }
+                .prefix(limit)
+        )
+    }
+
+    /// Where "Review items" goes: the first category with something in it.
+    func firstCategoryWithItems() -> CleanupCategory {
+        CleanupCategory.allCases.first { !visibleItems(in: $0).isEmpty } ?? .appLeftovers
+    }
+
+    var lastScanDate: Date? { report?.finishedAt }
+
     func selectRecommended(in category: CleanupCategory) {
         let items = visibleItems(in: category)
         setSelected(false, for: items)
@@ -221,6 +246,24 @@ final class AppModel {
     func displayPath(_ item: CleanableItem) -> String {
         item.displayPath(home: home)
     }
+
+    func displayPath(_ url: URL) -> String {
+        let homePath = home.standardizedFileURL.path
+        let path = url.standardizedFileURL.path
+        if path.hasPrefix(homePath + "/") {
+            return "~" + path.dropFirst(homePath.count)
+        }
+        return path
+    }
+
+    func openTrash() {
+        NSWorkspace.shared.open(home.appendingPathComponent(".Trash"))
+    }
+
+    nonisolated private static func startupVolumeName() -> String {
+        let values = try? URL(fileURLWithPath: "/").resourceValues(forKeys: [.volumeNameKey])
+        return values?.volumeName ?? "Macintosh HD"
+    }
 }
 
 enum Format {
@@ -231,5 +274,39 @@ enum Format {
     static func relative(_ date: Date?) -> String {
         guard let date else { return "Unknown" }
         return date.formatted(.relative(presentation: .named))
+    }
+
+    /// "18.7 GB" as ("18.7", "GB"), so the number and unit can be styled apart.
+    static func bytesParts(_ value: Int64) -> (number: String, unit: String) {
+        let text = bytes(value)
+        let parts = text.split(whereSeparator: { $0 == " " || $0 == "\u{00A0}" || $0 == "\u{202F}" })
+        guard parts.count == 2 else { return (text, "") }
+        return (String(parts[0]), String(parts[1]))
+    }
+
+    /// "1 item", "48 items".
+    static func count(_ value: Int, _ noun: String, plural: String? = nil) -> String {
+        "\(value.formatted()) \(value == 1 ? noun : (plural ?? noun + "s"))"
+    }
+
+    /// "today at 9:12 PM", "yesterday at 6:40 PM", "on Dec 4 at 6:40 PM".
+    static func dayAndTime(_ date: Date) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "today at \(time)" }
+        if calendar.isDateInYesterday(date) { return "yesterday at \(time)" }
+        return "on \(date.formatted(.dateTime.month(.abbreviated).day())) at \(time)"
+    }
+
+    /// "Today · 9:12 PM", "Dec 4 · 6:40 PM".
+    static func timelineStamp(_ date: Date) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) { return "Today · \(time)" }
+        if calendar.isDateInYesterday(date) { return "Yesterday · \(time)" }
+        if calendar.isDate(date, equalTo: Date(), toGranularity: .year) {
+            return "\(date.formatted(.dateTime.month(.abbreviated).day())) · \(time)"
+        }
+        return "\(date.formatted(.dateTime.month(.abbreviated).day().year())) · \(time)"
     }
 }

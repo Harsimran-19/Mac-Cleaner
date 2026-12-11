@@ -16,6 +16,15 @@ A native macOS app that finds and safely removes the storage apps leave behind: 
 | Uninstaller | Any app in `/Applications` or `~/Applications` (or dragged in), with all of its related files |
 | History | Every cleanup, with one-click Put Back |
 
+## Design
+
+The interface uses the "Serene Mist" design language: flat surfaces in four soft colours (sky `#B9D8FF`, lilac `#D8C5FF`, mint `#D8F8E7`, fog `#E6E9F0`) with deep indigo ink (`#3D3D66`), pill buttons and no gradients.
+
+- `App/Design/Theme.swift` holds the colours, fonts and shared controls (cards, pill buttons, checkboxes, badges, the spinner).
+- `App/Assets.xcassets/Icons` is the app's own icon set: 21 glyphs drawn on a 24-point grid, each in five tints (ink, white, green, rose, muted). Use them through `Glyph(name:)` or `IconTile`.
+- Apps are always shown with their real icon, read from macOS. Never draw a letter or a made-up logo in place of an app icon.
+- The font is Plus Jakarta Sans (SIL Open Font License, `App/Fonts`), shipped as five static weights and registered through `ATSApplicationFontsPath`.
+
 ## Safety model
 
 Safety is the most important feature of a cleaner, so it is enforced in layers:
@@ -89,7 +98,7 @@ Updates use [Sparkle](https://sparkle-project.org) and stay off until you config
 ## Before you publish
 
 - [ ] Pick the final app name and bundle identifier
-- [ ] Replace the placeholder icon in `App/Assets.xcassets/AppIcon.appiconset`
+- [ ] Check the app icon in `App/Assets.xcassets/AppIcon.appiconset` (a flat lilac mark is in place)
 - [ ] Set your Team ID and run `scripts/release.sh`
 - [ ] Test on a clean Mac or a new user account: first launch, Full Disk Access, scan, clean, Put Back, uninstall
 - [ ] Write a privacy policy (the app collects nothing; say so) and a support page
