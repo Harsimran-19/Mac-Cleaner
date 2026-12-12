@@ -1,0 +1,139 @@
+name: Release
+
+# Push a tag such as v1.1.0 to publish a GitHub Release with MacCleaner.dmg and, once the
+# Sparkle key is set up, an appcast.xml that installed copies check for updates.
+#
+# Repository settings used (Settings > Secrets and variables > Actions):
+#   secret   SPARKLE_PRIVATE_KEY    the EdDSA private key exported with `generate_keys -x`
+#   variable SPARKLE_PUBLIC_KEY     the matching public key printed by `generate_keys`
+#   variable POLAR_ORGANIZATION_ID  turns on the Pro license check (empty = every Pro feature on)
+#   variable POLAR_CHECKOUT_URL     the Polar checkout link for the Pro product
+#   variable PRO_PRICE              optional, such as "19 USD"
+#   variable CRASH_REPORT_URL       optional HTTPS endpoint for crash reports
+#
+# The app is signed ad hoc until an Apple Developer ID is set up (see README), so macOS asks
+# people to confirm the first time they open it. Sparkle checks every update with the EdDSA key.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15
+    env:
+      SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+      SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+            echo "::error::Tag $TAG is not a version such as v1.2.0"
+            exit 1
+          fi
+          # CFBundleVersion has to grow with every release, so use the number of commits.
+          BUILD=$(git rev-list --count HEAD)
+          if [ -n "$SPARKLE_PRIVATE_KEY" ] && [ -n "$SPARKLE_PUBLIC_KEY" ]; then
+            UPDATES=yes
+          elif [ -n "$SPARKLE_PRIVATE_KEY$SPARKLE_PUBLIC_KEY" ]; then
+            echo "::error::Set both the SPARKLE_PRIVATE_KEY secret and the SPARKLE_PUBLIC_KEY variable, or neither."
+            exit 1
+          else
+            UPDATES=no
+            echo "::warning::No Sparkle key set up, so this release can't update itself. See README > Auto-updates."
+          fi
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "build=$BUILD"
+            echo "updates=$UPDATES"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Test CleanerKit
+        run: swift test --package-path Packages/CleanerKit
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build app
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+          UPDATES: ${{ steps.version.outputs.updates }}
+          POLAR_ORGANIZATION_ID: ${{ vars.POLAR_ORGANIZATION_ID }}
+          POLAR_CHECKOUT_URL: ${{ vars.POLAR_CHECKOUT_URL }}
+          PRO_PRICE: ${{ vars.PRO_PRICE }}
+          CRASH_REPORT_URL: ${{ vars.CRASH_REPORT_URL }}
+        run: |
+          FEED=""
+          KEY=""
+          if [ "$UPDATES" = yes ]; then
+            FEED="https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/appcast.xml"
+            KEY="$SPARKLE_PUBLIC_KEY"
+          fi
+          xcodebuild -project MacCleaner.xcodeproj -scheme MacCleaner -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= ENABLE_HARDENED_RUNTIME=NO \
+            MC_MARKETING_VERSION="$VERSION" MC_BUILD_NUMBER="$BUILD" \
+            SPARKLE_FEED_URL="$FEED" SPARKLE_PUBLIC_KEY="$KEY" \
+            MC_LICENSE_ORG_ID="$POLAR_ORGANIZATION_ID" MC_CHECKOUT_URL="$POLAR_CHECKOUT_URL" \
+            MC_PRO_PRICE="$PRO_PRICE" MC_CRASH_REPORT_URL="$CRASH_REPORT_URL" \
+            build
+
+      - name: Check the build
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          UPDATES: ${{ steps.version.outputs.updates }}
+        run: |
+          APP="build/Build/Products/Release/Mac Cleaner.app"
+          PLIST="$APP/Contents/Info.plist"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          lipo -info "$APP/Contents/MacOS/Mac Cleaner"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")" = "$VERSION"
+          if [ "$UPDATES" = yes ]; then
+            /usr/libexec/PlistBuddy -c 'Print SUFeedURL' "$PLIST"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$PLIST")"
+          fi
+
+      - name: Package DMG
+        run: |
+          mkdir -p dmg-root release
+          cp -R "build/Build/Products/Release/Mac Cleaner.app" dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname "Mac Cleaner" -srcfolder dmg-root -ov -format UDZO release/MacCleaner.dmg
+
+      - name: Sign the update feed
+        if: steps.version.outputs.updates == 'yes'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          TOOL=$(find build/SourcePackages/artifacts -type f -name generate_appcast | head -1)
+          test -x "$TOOL" || { echo "::error::Sparkle's generate_appcast was not found"; exit 1; }
+          printf '%s' "$SPARKLE_PRIVATE_KEY" | "$TOOL" --ed-key-file - \
+            --download-url-prefix "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/" \
+            --link "https://github.com/${GITHUB_REPOSITORY}/releases" \
+            -o release/appcast.xml release
+          cat release/appcast.xml
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          FILES=(release/MacCleaner.dmg)
+          [ -f release/appcast.xml ] && FILES+=(release/appcast.xml)
+          gh release create "$TAG" "${FILES[@]}" --title "Mac Cleaner $VERSION" --generate-notes --verify-tag

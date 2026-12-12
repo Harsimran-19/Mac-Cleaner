@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac Cleaner: get your Mac's space back, safely</title>
+<meta name="description" content="Mac Cleaner finds what deleted apps left behind, the big files you forgot about and the copies you didn't need, and shows why each item is safe to remove.">
+<meta property="og:title" content="Mac Cleaner: get your Mac's space back, safely">
+<meta property="og:description" content="Mac Cleaner finds what deleted apps left behind, the big files you forgot about and the copies you didn't need, and shows why each item is safe to remove.">
+<meta property="og:image" content="assets/app-overview.png">
+<link rel="icon" href="assets/icon.png">
+<style>
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/PlusJakartaSans-Regular.ttf'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/PlusJakartaSans-SemiBold.ttf'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/PlusJakartaSans-Bold.ttf'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('fonts/PlusJakartaSans-ExtraBold.ttf'); font-weight: 800; font-display: swap; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #F7F8FB; color: #3D3D66; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+.nav { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+.nav .links { margin-left: auto; display: flex; gap: 26px; }
+.nav .links a { color: #5B5B80; text-decoration: none; font-weight: 600; }
+.nav .links a:hover { color: #3D3D66; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; text-decoration: none; }
+.pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 999px; font-weight: 700; font-size: 14px; text-decoration: none; white-space: nowrap; border: 1px solid #D9DCE7; background: #FFFFFF; color: #3D3D66; }
+.pill.primary { background: #3D3D66; color: #FFFFFF; border-color: #3D3D66; }
+.pill.big { height: 48px; padding: 0 24px; font-size: 15px; }
+.pill:hover { filter: brightness(0.97); }
+.pill.primary:hover { background: #33335A; }
+.hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; padding: 56px 0 44px; }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: #D8F8E7; color: #1E6B49; font-weight: 700; font-size: 13px; }
+h1 { margin: 0; font-size: 60px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; max-width: 820px; }
+.lead { margin: 0; font-size: 19px; line-height: 1.55; color: #5B5B80; max-width: 660px; }
+.small { color: #5B5B80; font-size: 13px; }
+.shot { border-radius: 18px; overflow: hidden; border: 1px solid #D9DCE7; box-shadow: 0 30px 70px rgba(61, 61, 102, 0.16); background: #F7F8FB; }
+.shot img { display: block; width: 100%; height: auto; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 48px 0 8px; }
+.stat { padding: 22px; border-radius: 20px; }
+.stat b { display: block; font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+.stat span { color: #5B5B80; }
+.section { padding: 64px 0 8px; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #5B5B80; }
+h2 { margin: 8px 0 0; font-size: 38px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.center { text-align: center; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+.card { background: #FFFFFF; border: 1px solid #E3E6EF; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 17px; font-weight: 800; }
+.card p { margin: 0; color: #5B5B80; font-size: 14px; line-height: 1.55; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: center; margin-top: 64px; }
+.split img { width: 100%; height: auto; border-radius: 16px; border: 1px solid #D9DCE7; box-shadow: 0 18px 44px rgba(61, 61, 102, 0.12); }
+.split p { color: #5B5B80; font-size: 16px; line-height: 1.6; }
+.safety { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; padding: 36px; border-radius: 28px; background: #D8F8E7; }
+.safety p { margin: 0; font-size: 16px; line-height: 1.6; color: #2E5A47; }
+.checks { display: flex; flex-direction: column; gap: 12px; padding: 22px; border-radius: 20px; background: #FFFFFF; font-size: 15px; }
+.check { display: flex; align-items: flex-start; gap: 10px; }
+.check svg { flex: none; margin-top: 3px; }
+.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 860px; margin: 28px auto 0; }
+.plan { padding: 28px; border-radius: 24px; background: #FFFFFF; border: 1px solid #E3E6EF; display: flex; flex-direction: column; gap: 14px; }
+.plan.pro { border: 2px solid #C6ADFF; }
+.plan .price { display: flex; align-items: baseline; gap: 8px; }
+.plan .price b { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+.plan .price span { color: #5B5B80; }
+.plan .cta { margin-top: auto; padding-top: 8px; }
+.faq { max-width: 820px; margin: 0 auto; }
+.faq details { padding: 18px 0; border-top: 1px solid rgba(69, 69, 107, 0.12); }
+.faq summary { font-size: 16px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; font-weight: 800; color: #5B5B80; }
+.faq details[open] summary::after { content: '–'; }
+.faq p { color: #5B5B80; font-size: 14.5px; line-height: 1.6; margin: 8px 0 0; }
+footer { margin-top: 72px; padding: 28px 0 40px; border-top: 1px solid #D9DCE7; display: flex; align-items: center; gap: 18px; color: #5B5B80; flex-wrap: wrap; }
+footer .links { margin-left: auto; display: flex; gap: 20px; }
+footer a { text-decoration: none; }
+footer a:hover { color: #3D3D66; }
+.doc { max-width: 760px; margin: 0 auto; padding: 24px 0 40px; }
+.doc h1 { font-size: 44px; }
+.doc h2 { font-size: 22px; margin-top: 32px; }
+.doc p, .doc li { color: #5B5B80; font-size: 15.5px; line-height: 1.65; }
+@media (max-width: 860px) {
+  h1 { font-size: 40px; }
+  h2 { font-size: 30px; }
+  .nav .links { display: none; }
+  .grid3, .stats, .split, .safety, .plans { grid-template-columns: 1fr; }
+  .wrap { padding: 0 20px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="nav">
+<a class="brand" href="index.html"><span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 10px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8C5FF"><svg width="22" height="22" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17c4.5-1 7-3.2 9-7.5 1.3-2.8 3.4-4.6 7-5.2"></path><path d="M16.5 14.2c.25 1.6 1.1 2.45 2.7 2.7-1.6.25-2.45 1.1-2.7 2.7-.25-1.6-1.1-2.45-2.7-2.7 1.6-.25 2.45-1.1 2.7-2.7z" fill="currentColor" stroke="none"></path></svg></span>Mac Cleaner</a>
+<div class="links"><a href="index.html#features">Features</a><a href="index.html#safety">Safety</a><a href="index.html#pricing">Pricing</a><a href="index.html#faq">FAQ</a></div>
+<a class="pill primary" href="https://github.com/Harsimran-19/Mac-Cleaner/releases/latest/download/MacCleaner.dmg"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4"></path><path d="M4.5 15.5v2a2.5 2.5 0 002.5 2.5h10a2.5 2.5 0 002.5-2.5v-2"></path></svg>Download</a>
+</nav>
+<section class="hero">
+<span class="badge"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l7 2.7v5.3c0 4.4-3 8-7 9.5-4-1.5-7-5.1-7-9.5V6.2z" fill="#FFFFFF"></path><path d="M9.2 12.2l2 2 3.8-4"></path></svg>Everything goes to the Trash first</span>
+<h1>Get your Mac's space back, without the guesswork</h1>
+<p class="lead">Mac Cleaner finds what deleted apps left behind, the big files you forgot about and the copies you didn't need. You see why each item is safe to remove before anything moves.</p>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 8px">
+<a class="pill primary big" href="https://github.com/Harsimran-19/Mac-Cleaner/releases/latest/download/MacCleaner.dmg"><svg width="17" height="17" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4"></path><path d="M4.5 15.5v2a2.5 2.5 0 002.5 2.5h10a2.5 2.5 0 002.5-2.5v-2"></path></svg>Download for Mac</a>
+<a class="pill big" href="#features">See how it works</a></div>
+<div class="small">Free to download · macOS 14 or later · Apple silicon and Intel</div>
+</section>
+<div class="shot"><img src="assets/app-overview.png" alt="Mac Cleaner's overview after a scan, showing how much space can be freed and where it is" width="1206" height="896"></div>
+<div class="stats">
+<div class="stat" style="background: #EEF3FF"><b>3 levels</b><span>of safety, each with a plain reason</span></div>
+<div class="stat" style="background: #F3EDFF"><b>11 places</b><span>checked for every app you've removed</span></div>
+<div class="stat" style="background: #E9FBF1"><b>1 click</b><span>to put anything back from History</span></div>
+</div>
+
+<section class="section" id="features">
+<div class="center"><div class="eyebrow">Features</div><h2>Everything that quietly fills your disk</h2></div>
+<div class="grid3">
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8C5FF"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.2l8 3.6 8-3.6v5.6l-8 3.7-8-3.7z" fill="#FFFFFF"></path><path d="M12 15.8v5.7"></path><path d="M4 12.2l2.6-3 4 1.8M20 12.2l-2.6-3-4 1.8"></path><path d="M9.6 10.8V6.4a2.4 2.4 0 014.8 0v4.4l-.8-.6-.8.6-.8-.6-.8.6-.8-.6z" fill="#FFFFFF"></path><circle cx="11.2" cy="6.7" r=".55" fill="currentColor" stroke="none"></circle><circle cx="12.8" cy="6.7" r=".55" fill="currentColor" stroke="none"></circle></svg></span><h3>App leftovers</h3><p>Settings, caches and support files from apps you deleted months ago, grouped by app.</p></div>
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #B9D8FF"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17" rx="3" fill="#FFFFFF"></rect><path d="M9 15l6-6"></path><path d="M11.5 9H15v3.5"></path><path d="M12.5 15H9v-3.5"></path></svg></span><h3>Large and old files</h3><p>The videos, disk images and archives you haven't opened in months, biggest first.</p></div>
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8C5FF"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="3.5" width="11" height="13.5" rx="2.6" fill="#FFFFFF"></rect><rect x="4.5" y="7" width="11" height="13.5" rx="2.6" fill="#FFFFFF"></rect><path d="M7.8 11.8h4.6M7.8 14.6h4.6M7.8 17.3h2.8"></path></svg></span><h3>Duplicates and similar photos</h3><p>Identical files and near-identical shots. One copy, or the best shot, always stays.</p></div>
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8F8E7"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#FFFFFF"></rect><path d="M11 3.5v17M11 12h9.5M15.5 12v8.5"></path></svg></span><h3>Disk map</h3><p>See at a glance which folders take the most room, and click in to find out why.</p></div>
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8F8E7"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5" fill="#FFFFFF"></rect><path d="M3.5 9h17"></path><path d="M10 12.1l-2 1.9 2 1.9M14 12.1l2 1.9-2 1.9"></path><circle cx="6.3" cy="7" r=".6" fill="currentColor" stroke="none"></circle><circle cx="8.3" cy="7" r=".6" fill="currentColor" stroke="none"></circle></svg></span><h3>Developer files</h3><p>Old simulators, Xcode build data and package manager caches, with a plain reason for each.</p></div>
+<div class="card"><span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 13px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8C5FF"><svg width="26" height="26" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="12" height="12" rx="3.5" fill="#FFFFFF"></rect><path d="M7.4 9.5h4.2"></path><path d="M18.3 8.6h2.2M18.7 13l1.9 1.2M14 18.4l1.3 1.9M9.5 18.2v2.3"></path><circle cx="17.6" cy="17.6" r=".95" fill="currentColor" stroke="none"></circle></svg></span><h3>Uninstaller and watcher</h3><p>Remove an app with every file it made, or let Mac Cleaner catch leftovers when you trash one.</p></div>
+</div>
+<div class="split">
+<div><div class="eyebrow">Duplicates</div><h2>Keep the best copy, lose the rest</h2>
+<p>Mac Cleaner compares the contents of your files, so only true copies are listed. For bursts and retakes it keeps the sharpest, best-lit shot, and you can pick a different one at any time.</p></div>
+<img src="assets/app-duplicates.png" alt="Duplicates with the copy to keep marked in each group" loading="lazy" width="1206" height="966">
+</div>
+<div class="split">
+<img src="assets/app-diskmap.png" alt="Disk map showing folders as blocks sized by how much space they use" loading="lazy" width="1206" height="826">
+<div><div class="eyebrow">Disk map</div><h2>See what fills your Mac</h2>
+<p>Every folder is drawn to scale. Click a block to look inside, and jump straight to the parts Mac Cleaner can clean safely.</p></div>
+</div>
+</section>
+
+<section class="safety" id="safety">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="eyebrow" style="color: #1E6B49">Safety</div>
+<h2 style="margin: 0">Nothing is deleted outright</h2>
+<p>Every item is marked Safe, Likely safe or Check first, with the reason in plain words. Only Safe items are ticked for you, and everything goes to the Trash so you can put it back.</p></div>
+<div class="checks">
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Never touches macOS system files</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Leaves your Photos library, Mail and keychains alone</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Your own files go only when you pick them</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Works entirely on your Mac, with no analytics</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Put Back restores files to where they were</span></div>
+</div>
+</section>
+
+<section class="section" id="pricing">
+<div class="center"><div class="eyebrow">Pricing</div><h2>Free to clean. Pay once for Pro.</h2>
+<p class="lead" style="margin: 10px auto 0; font-size: 16px">No subscription. Your Pro license works on up to 3 Macs.</p></div>
+<div class="plans">
+<div class="plan"><div style="font-size: 18px; font-weight: 800">Free</div>
+<div class="price"><b>$0</b><span>forever</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>App leftovers, caches, logs and installers</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Developer files, Mail attachments and device backups</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Uninstaller and History with Put Back</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Menu bar meter and low storage alerts</span></div>
+<div class="cta"><a class="pill big" href="https://github.com/Harsimran-19/Mac-Cleaner/releases/latest/download/MacCleaner.dmg">Download</a></div></div>
+<div class="plan pro"><div style="font-size: 18px; font-weight: 800">Pro</div>
+<div class="price"><b>$19</b><span>one time</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Everything in Free</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Large and old files</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Duplicates and similar photos</span></div>
+<div class="check"><svg width="16" height="16" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#1E6B49" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9"></path></svg><span>Disk map, leftovers watcher, scheduled cleans</span></div>
+<div class="cta"><a class="pill primary big" href="https://github.com/Harsimran-19/Mac-Cleaner/releases/latest/download/MacCleaner.dmg">Download, then upgrade in the app</a></div></div>
+</div>
+</section>
+
+<section class="section faq" id="faq">
+<h2 class="center" style="margin-bottom: 16px">Questions</h2>
+<details><summary>Why does it need Full Disk Access?</summary><p>Sandboxed apps keep their data in protected folders. Without access, Mac Cleaner can't see those leftovers. It only reads what it needs to measure, and moves nothing without asking.</p></details>
+<details><summary>What if I remove something by mistake?</summary><p>Open History and click Put Back. Files return to where they were, as long as you haven't emptied the Trash.</p></details>
+<details><summary>Does it send my files anywhere?</summary><p>No. Scans run entirely on your Mac. The only network requests are the update check, the license check if you buy Pro, and a crash report if you agree to send one. None of them contain file names.</p></details>
+<details><summary>Is Pro a subscription?</summary><p>No. You pay once and keep it, with free updates.</p></details>
+<details><summary>macOS says the app can't be checked for malicious software.</summary><p>Early test versions aren't notarized by Apple yet. Right-click Mac Cleaner in Applications and choose Open, then confirm. Signed, notarized releases are on the way.</p></details>
+</section>
+<footer><span aria-hidden="true" style="width: 26px; height: 26px; border-radius: 7px; flex: none; display: inline-flex; align-items: center; justify-content: center; background: #D8C5FF"><svg width="17" height="17" style="flex: none" viewBox="0 0 24 24" fill="none" stroke="#3D3D66" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17c4.5-1 7-3.2 9-7.5 1.3-2.8 3.4-4.6 7-5.2"></path><path d="M16.5 14.2c.25 1.6 1.1 2.45 2.7 2.7-1.6.25-2.45 1.1-2.7 2.7-.25-1.6-1.1-2.45-2.7-2.7 1.6-.25 2.45-1.1 2.7-2.7z" fill="currentColor" stroke="none"></path></svg></span><b style="color: #3D3D66">Mac Cleaner</b><span>Made for macOS</span>
+<div class="links"><a href="privacy.html">Privacy</a><a href="https://github.com/Harsimran-19/Mac-Cleaner/issues">Support</a><a href="https://github.com/Harsimran-19/Mac-Cleaner/releases">Release notes</a></div></footer>
+</div>
+</body>
+</html>
