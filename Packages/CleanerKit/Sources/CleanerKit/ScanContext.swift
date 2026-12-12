@@ -84,19 +84,21 @@ public struct ScanEngine: Sendable {
             if $0.confidence != $1.confidence { return $0.confidence > $1.confidence }
             return $0.category.priority < $1.category.priority
         }
+        // Compare canonical paths, so /var/x and /private/var/x count as the same place.
         var byPath: [String: CleanableItem] = [:]
-        for item in ranked where byPath[item.id] == nil {
-            byPath[item.id] = item
+        for item in ranked {
+            let key = SafetyPolicy.canonicalPath(item.url)
+            if byPath[key] == nil { byPath[key] = item }
         }
         let paths = Set(byPath.keys)
-        let unique = byPath.values.filter { item in
-            var parent = item.url.deletingLastPathComponent()
-            while parent.path.count > 1 {
-                if paths.contains(parent.path) { return false }
-                parent = parent.deletingLastPathComponent()
+        let unique = byPath.filter { path, _ in
+            var parent = (path as NSString).deletingLastPathComponent
+            while parent.count > 1 {
+                if paths.contains(parent) { return false }
+                parent = (parent as NSString).deletingLastPathComponent
             }
             return true
-        }
+        }.values
         return unique.sorted { $0.sizeInBytes > $1.sizeInBytes }
     }
 }
