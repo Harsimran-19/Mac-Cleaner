@@ -55,7 +55,8 @@ public struct ScanEngine: Sendable {
     }
 
     public static var defaultScanners: [any CleanupScanner] {
-        [LeftoverScanner(), CacheScanner(), LogScanner(), DeveloperScanner(), InstallerScanner()]
+        [LeftoverScanner(), CacheScanner(), LogScanner(), DeveloperScanner(), SimulatorScanner(), InstallerScanner(),
+         MailAttachmentScanner(), DeviceBackupScanner()]
     }
 
     public func scan(

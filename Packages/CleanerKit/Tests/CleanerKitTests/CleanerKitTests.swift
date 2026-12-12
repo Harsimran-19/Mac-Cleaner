@@ -176,7 +176,9 @@ final class OtherScannerTests: XCTestCase {
         try home.makeFolder("Library/Caches/org.gone.app", fileSize: 2_000_000)
         let report = await ScanEngine().scan(context: home.context())
         let homebrew = try XCTUnwrap(report.items.first { $0.name == "Homebrew" })
-        XCTAssertEqual(homebrew.category, .caches)
+        // Both the cache and developer scanners find it; the developer entry explains it better.
+        XCTAssertEqual(homebrew.category, .developer)
+        XCTAssertEqual(report.items.filter { $0.name == "Homebrew" }.count, 1)
         XCTAssertEqual(homebrew.confidence, .high)
         let gone = try XCTUnwrap(report.items.first { $0.name == "org.gone.app" })
         XCTAssertEqual(gone.category, .appLeftovers)

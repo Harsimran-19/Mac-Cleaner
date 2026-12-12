@@ -161,7 +161,7 @@ final class AppModel {
 
     /// Where "Review items" goes: the first category with something in it.
     func firstCategoryWithItems() -> CleanupCategory {
-        CleanupCategory.allCases.first { !visibleItems(in: $0).isEmpty } ?? .appLeftovers
+        CleanupCategory.cleanupCategories.first { !visibleItems(in: $0).isEmpty } ?? .appLeftovers
     }
 
     var lastScanDate: Date? { report?.finishedAt }

@@ -76,6 +76,10 @@ extension CleanupCategory {
         case .logs: return "logs"
         case .developer: return "developer"
         case .installers: return "installers"
+        case .mailAttachments: return "mail"
+        case .backups: return "backups"
+        case .largeFiles: return "bigfile"
+        case .duplicates: return "duplicates"
         }
     }
 
@@ -90,6 +94,10 @@ extension CleanupCategory {
         case .logs: return Theme.fog
         case .developer: return Theme.mint
         case .installers: return Theme.sky
+        case .mailAttachments: return Theme.sky
+        case .backups: return Theme.fog
+        case .largeFiles: return Theme.lilac
+        case .duplicates: return Theme.mint
         }
     }
 
@@ -101,6 +109,10 @@ extension CleanupCategory {
         case .logs: return Color(hex: 0xA9B0C4)
         case .developer: return Color(hex: 0x5CC896)
         case .installers: return Color(hex: 0x8E9BF5)
+        case .mailAttachments: return Color(hex: 0x7FB6F2)
+        case .backups: return Color(hex: 0x8C93AD)
+        case .largeFiles: return Color(hex: 0xB89CF2)
+        case .duplicates: return Color(hex: 0x74D1A6)
         }
     }
 }

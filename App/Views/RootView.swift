@@ -101,7 +101,7 @@ struct Sidebar: View {
             }
 
             SidebarHeading("Clean up")
-            ForEach(CleanupCategory.allCases) { category in
+            ForEach(CleanupCategory.cleanupCategories) { category in
                 SidebarRow(
                     title: category.shortTitle,
                     glyph: category.glyph,

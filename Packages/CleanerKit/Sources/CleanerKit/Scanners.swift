@@ -182,7 +182,7 @@ public struct DeveloperScanner: CleanupScanner {
 
     static let targets: [Target] = [
         Target(path: "Library/Developer/Xcode/DerivedData", name: "Xcode build data", confidence: .high,
-               reason: "Xcode rebuilds this the next time you build a project.", perChild: false),
+               reason: "Xcode recreates this automatically the next time you build. Your first build afterwards just takes a little longer.", perChild: false),
         Target(path: "Library/Developer/CoreSimulator/Caches", name: "Simulator caches", confidence: .high,
                reason: "The iOS Simulator recreates these caches when needed.", perChild: false),
         Target(path: "Library/Developer/Xcode/iOS DeviceSupport", name: "iOS device support", confidence: .medium,
@@ -192,7 +192,13 @@ public struct DeveloperScanner: CleanupScanner {
         Target(path: "Library/Developer/Xcode/Archives", name: "Xcode archive", confidence: .low,
                reason: "An app build you archived. Keep it if you need to read crash reports from that release.", perChild: true),
         Target(path: ".npm/_cacache", name: "npm cache", confidence: .high,
-               reason: "npm downloads packages again when needed.", perChild: false),
+               reason: "Copies of packages npm already installed. Your projects keep their own node_modules.", perChild: false),
+        Target(path: "Library/Caches/Homebrew", name: "Homebrew downloads", confidence: .high,
+               reason: "Installers Homebrew already used. It downloads them again if you reinstall something.", perChild: false),
+        Target(path: "Library/Caches/pip", name: "pip cache", confidence: .high,
+               reason: "Downloaded Python packages. pip fetches them again when needed.", perChild: false),
+        Target(path: "Library/Caches/Yarn", name: "Yarn cache", confidence: .high,
+               reason: "Packages Yarn already installed. Your projects keep their own node_modules.", perChild: false),
         Target(path: ".gradle/caches", name: "Gradle cache", confidence: .high,
                reason: "Gradle downloads dependencies again on the next build.", perChild: false),
         Target(path: ".cargo/registry/cache", name: "Cargo cache", confidence: .high,

@@ -118,7 +118,7 @@ public actor Cleaner {
 
         for item in Self.removingNested(items) {
             do {
-                try policy.check(item.url)
+                try policy.check(item.url, category: item.category)
                 guard FS.exists(item.url) else {
                     failures.append(CleanupFailure(url: item.url, message: "It no longer exists."))
                     continue

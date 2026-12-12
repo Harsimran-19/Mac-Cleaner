@@ -6,7 +6,7 @@ struct OverviewView: View {
     @Environment(AppModel.self) private var model
     @Binding var selection: SidebarItem
 
-    private let columns = Array(repeating: GridItem(.flexible(minimum: 136), spacing: 14), count: CleanupCategory.allCases.count)
+    private let columns = Array(repeating: GridItem(.flexible(minimum: 136), spacing: 14), count: 4)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -34,7 +34,7 @@ struct OverviewView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text("Where the space is")
                                 .font(Theme.font(17, .bold))
-                            Text(Format.count(CleanupCategory.allCases.count, "category", plural: "categories"))
+                            Text(Format.count(CleanupCategory.cleanupCategories.count, "category", plural: "categories"))
                                 .font(Theme.font(13))
                                 .foregroundStyle(Theme.inkSecondary)
                         }
@@ -42,7 +42,7 @@ struct OverviewView: View {
                         .padding(.bottom, 14)
 
                         LazyVGrid(columns: columns, spacing: 14) {
-                            ForEach(CleanupCategory.allCases) { category in
+                            ForEach(CleanupCategory.cleanupCategories) { category in
                                 CategoryCard(category: category) {
                                     selection = .category(category)
                                 }
@@ -151,11 +151,11 @@ private struct ReclaimCard: View {
     var body: some View {
         let selectedCount = model.selectedItems().count
         let selectedSize = model.selectedSize()
-        let totalCount = CleanupCategory.allCases.reduce(0) { $0 + model.visibleItems(in: $1).count }
+        let totalCount = CleanupCategory.cleanupCategories.reduce(0) { $0 + model.visibleItems(in: $1).count }
 
         HStack(spacing: 30) {
             ReclaimRing(
-                segments: CleanupCategory.allCases.map {
+                segments: CleanupCategory.cleanupCategories.map {
                     RingSegment(id: $0.rawValue, color: $0.chartColor, value: Double(model.selectedSize(in: $0)))
                 },
                 bytes: selectedSize

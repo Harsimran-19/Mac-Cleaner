@@ -7,8 +7,25 @@ public enum CleanupCategory: String, CaseIterable, Codable, Sendable, Identifiab
     case logs
     case developer
     case installers
+    case mailAttachments
+    case backups
+    /// Personal files the user picks in Large & Old Files. Never selected automatically.
+    case largeFiles
+    /// Copies found by the duplicate finder. One copy of every file always stays.
+    case duplicates
 
     public var id: String { rawValue }
+
+    /// The categories a full scan looks at, in the order the sidebar shows them.
+    public static let cleanupCategories: [CleanupCategory] = [
+        .appLeftovers, .caches, .logs, .developer, .installers, .mailAttachments, .backups
+    ]
+
+    /// Categories whose items are the user's own files, chosen one by one.
+    /// The safety policy lets these reach personal folders such as Documents.
+    public var holdsPersonalFiles: Bool {
+        self == .largeFiles || self == .duplicates
+    }
 
     public var title: String {
         switch self {
@@ -17,6 +34,10 @@ public enum CleanupCategory: String, CaseIterable, Codable, Sendable, Identifiab
         case .logs: return "Logs & Crash Reports"
         case .developer: return "Developer Files"
         case .installers: return "Old Installers"
+        case .mailAttachments: return "Mail Attachments"
+        case .backups: return "Backups & Snapshots"
+        case .largeFiles: return "Large & Old Files"
+        case .duplicates: return "Duplicates"
         }
     }
 
@@ -32,6 +53,14 @@ public enum CleanupCategory: String, CaseIterable, Codable, Sendable, Identifiab
             return "Build products, simulator caches and package-manager caches that tools can download or rebuild."
         case .installers:
             return "Disk images and installer packages in your Downloads folder."
+        case .mailAttachments:
+            return "Copies of attachments Mail saved when you opened them. The attachments stay in your emails."
+        case .backups:
+            return "iPhone and iPad backups made by Finder. Never selected for you."
+        case .largeFiles:
+            return "Big files you haven't opened in a long time."
+        case .duplicates:
+            return "Identical copies of the same file, and photos that are nearly the same."
         }
     }
 
@@ -42,6 +71,10 @@ public enum CleanupCategory: String, CaseIterable, Codable, Sendable, Identifiab
         case .logs: return "doc.text.magnifyingglass"
         case .developer: return "hammer"
         case .installers: return "arrow.down.doc"
+        case .mailAttachments: return "paperclip"
+        case .backups: return "externaldrive"
+        case .largeFiles: return "doc.zipper"
+        case .duplicates: return "doc.on.doc"
         }
     }
 
@@ -53,6 +86,10 @@ public enum CleanupCategory: String, CaseIterable, Codable, Sendable, Identifiab
         case .caches: return 2
         case .logs: return 3
         case .installers: return 4
+        case .mailAttachments: return 5
+        case .backups: return 6
+        case .largeFiles: return 7
+        case .duplicates: return 8
         }
     }
 }
@@ -97,6 +134,10 @@ public struct CleanableItem: Identifiable, Hashable, Sendable, Codable {
     public var confidence: Confidence
     /// A plain-language explanation shown to the user.
     public var reason: String
+    /// When the user last opened the file, if macOS knows.
+    public var lastUsed: Date?
+    /// What kind of file it is, for personal files.
+    public var kind: FileKind?
 
     public init(
         url: URL,
@@ -107,7 +148,9 @@ public struct CleanableItem: Identifiable, Hashable, Sendable, Codable {
         sizeInBytes: Int64,
         lastModified: Date?,
         confidence: Confidence,
-        reason: String
+        reason: String,
+        lastUsed: Date? = nil,
+        kind: FileKind? = nil
     ) {
         self.url = url
         self.category = category
@@ -118,6 +161,8 @@ public struct CleanableItem: Identifiable, Hashable, Sendable, Codable {
         self.lastModified = lastModified
         self.confidence = confidence
         self.reason = reason
+        self.lastUsed = lastUsed
+        self.kind = kind
     }
 
     public var name: String { url.lastPathComponent }
