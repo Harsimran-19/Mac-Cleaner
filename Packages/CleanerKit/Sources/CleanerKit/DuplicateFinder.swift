@@ -29,6 +29,13 @@ public struct DuplicateGroup: Identifiable, Sendable, Hashable {
     /// Space freed by removing every copy but the first. Lower than the copies' size when some are APFS clones.
     public let reclaimableBytes: Int64
 
+    public init(id: String, files: [CleanableItem], sizePerCopy: Int64, reclaimableBytes: Int64) {
+        self.id = id
+        self.files = files
+        self.sizePerCopy = sizePerCopy
+        self.reclaimableBytes = reclaimableBytes
+    }
+
     public var keeper: CleanableItem { files[0] }
     public var extraCopies: [CleanableItem] { Array(files.dropFirst()) }
 }

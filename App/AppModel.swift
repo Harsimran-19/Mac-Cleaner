@@ -35,6 +35,8 @@ final class AppModel {
     }
 
     let home = FileManager.default.homeDirectoryForCurrentUser
+    /// Large & Old Files, Duplicates and the Disk Map.
+    let findSpace: FindSpaceModel
 
     // MARK: Services
 
@@ -53,6 +55,7 @@ final class AppModel {
         showLowConfidence = UserDefaults.standard.bool(forKey: Keys.showLowConfidence)
         recentActivityDays = UserDefaults.standard.integer(forKey: Keys.recentActivityDays)
         policy = SafetyPolicy(home: FileManager.default.homeDirectoryForCurrentUser)
+        findSpace = FindSpaceModel(home: FileManager.default.homeDirectoryForCurrentUser)
         historyStore = HistoryStore(fileURL: HistoryStore.defaultFileURL())
         cleaner = Cleaner(policy: policy, history: historyStore)
         diskStatus = DiskStatus.current()

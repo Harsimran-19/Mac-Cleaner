@@ -40,6 +40,11 @@ public struct SimilarPhotoGroup: Identifiable, Sendable, Hashable {
     /// The seconds between the first and last photo.
     public let timeSpan: TimeInterval
 
+    public init(photos: [CleanableItem], timeSpan: TimeInterval) {
+        self.photos = photos
+        self.timeSpan = timeSpan
+    }
+
     public var bestShot: CleanableItem { photos[0] }
     public var others: [CleanableItem] { Array(photos.dropFirst()) }
     public var reclaimableBytes: Int64 { others.reduce(0) { $0 + $1.sizeInBytes } }

@@ -4,6 +4,9 @@ import SwiftUI
 
 enum SidebarItem: Hashable {
     case overview
+    case largeFiles
+    case duplicates
+    case diskMap
     case category(CleanupCategory)
     case uninstaller
     case history
@@ -19,7 +22,7 @@ struct RootView: View {
 
         HStack(spacing: 0) {
             Sidebar(selection: $selection)
-                .frame(width: 236)
+                .frame(width: 252)
             Rectangle()
                 .fill(Theme.sidebarBorder)
                 .frame(width: 1)
@@ -68,6 +71,12 @@ struct RootView: View {
         switch selection {
         case .overview:
             OverviewView(selection: $selection)
+        case .largeFiles:
+            LargeFilesView()
+        case .duplicates:
+            DuplicatesView()
+        case .diskMap:
+            DiskMapView(selection: $selection)
         case .category(let category):
             CategoryView(category: category)
                 .id(category)
@@ -96,31 +105,55 @@ struct Sidebar: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 16)
 
-            SidebarRow(title: "Overview", glyph: "overview", isSelected: selection == .overview) {
-                selection = .overview
-            }
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SidebarRow(title: "Overview", glyph: "overview", isSelected: selection == .overview) {
+                        selection = .overview
+                    }
 
-            SidebarHeading("Clean up")
-            ForEach(CleanupCategory.cleanupCategories) { category in
-                SidebarRow(
-                    title: category.shortTitle,
-                    glyph: category.glyph,
-                    trailing: model.report == nil ? nil : Format.bytes(model.totalSize(in: category)),
-                    isSelected: selection == .category(category)
-                ) {
-                    selection = .category(category)
+                    SidebarHeading("Find space")
+                    SidebarRow(
+                        title: "Large & Old Files",
+                        glyph: "bigfile",
+                        trailing: model.findSpace.largeFiles.map { files in Format.bytes(files.reduce(0) { $0 + $1.sizeInBytes }) },
+                        isSelected: selection == .largeFiles
+                    ) {
+                        selection = .largeFiles
+                    }
+                    SidebarRow(
+                        title: "Duplicates",
+                        glyph: "duplicates",
+                        trailing: model.findSpace.duplicateGroups.map { _ in Format.bytes(model.findSpace.duplicateReclaimable) },
+                        isSelected: selection == .duplicates
+                    ) {
+                        selection = .duplicates
+                    }
+                    SidebarRow(title: "Disk Map", glyph: "diskmap", isSelected: selection == .diskMap) {
+                        selection = .diskMap
+                    }
+
+                    SidebarHeading("Clean up")
+                    ForEach(CleanupCategory.cleanupCategories) { category in
+                        SidebarRow(
+                            title: category.shortTitle,
+                            glyph: category.glyph,
+                            trailing: model.report == nil ? nil : Format.bytes(model.totalSize(in: category)),
+                            isSelected: selection == .category(category)
+                        ) {
+                            selection = .category(category)
+                        }
+                    }
+
+                    SidebarHeading("Tools")
+                    SidebarRow(title: "Uninstaller", glyph: "uninstaller", isSelected: selection == .uninstaller) {
+                        selection = .uninstaller
+                    }
+                    SidebarRow(title: "History", glyph: "history", isSelected: selection == .history) {
+                        selection = .history
+                    }
                 }
+                .padding(.bottom, 12)
             }
-
-            SidebarHeading("Tools")
-            SidebarRow(title: "Uninstaller", glyph: "uninstaller", isSelected: selection == .uninstaller) {
-                selection = .uninstaller
-            }
-            SidebarRow(title: "History", glyph: "history", isSelected: selection == .history) {
-                selection = .history
-            }
-
-            Spacer(minLength: 16)
 
             Button {
                 openSettings()
@@ -166,8 +199,8 @@ private struct SidebarHeading: View {
     var body: some View {
         SectionLabel(text)
             .padding(.horizontal, 20)
-            .padding(.top, 18)
-            .padding(.bottom, 6)
+            .padding(.top, 14)
+            .padding(.bottom, 5)
     }
 }
 
@@ -197,7 +230,7 @@ private struct SidebarRow: View {
             }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 12)
-            .frame(height: 35)
+            .frame(height: 32)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
