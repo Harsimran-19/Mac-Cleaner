@@ -38,6 +38,10 @@ targets:
         SUFeedURL: $(SPARKLE_FEED_URL)
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
         SUEnableAutomaticChecks: true
+        MCLicenseOrganizationID: $(MC_LICENSE_ORG_ID)
+        MCCheckoutURL: $(MC_CHECKOUT_URL)
+        MCProPrice: $(MC_PRO_PRICE)
+        MCCrashReportURL: $(MC_CRASH_REPORT_URL)
         ATSApplicationFontsPath: "."
     entitlements:
       path: App/MacCleaner.entitlements

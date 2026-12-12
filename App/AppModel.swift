@@ -37,6 +37,12 @@ final class AppModel {
     let home = FileManager.default.homeDirectoryForCurrentUser
     /// Large & Old Files, Duplicates and the Disk Map.
     let findSpace: FindSpaceModel
+    /// Scheduled cleans, the leftovers watcher, alerts and the menu bar.
+    let automation: AutomationSettings
+    /// The one-time Pro unlock.
+    let pro: ProStore
+    @ObservationIgnored private(set) var background: BackgroundServices?
+    let crashReports: CrashReporter
 
     // MARK: Services
 
@@ -56,10 +62,20 @@ final class AppModel {
         recentActivityDays = UserDefaults.standard.integer(forKey: Keys.recentActivityDays)
         policy = SafetyPolicy(home: FileManager.default.homeDirectoryForCurrentUser)
         findSpace = FindSpaceModel(home: FileManager.default.homeDirectoryForCurrentUser)
+        automation = AutomationSettings()
+        pro = ProStore()
+        crashReports = CrashReporter()
         historyStore = HistoryStore(fileURL: HistoryStore.defaultFileURL())
         cleaner = Cleaner(policy: policy, history: historyStore)
         diskStatus = DiskStatus.current()
         Task { await reloadHistory() }
+        let services = BackgroundServices(model: self)
+        background = services
+        Task {
+            services.start()
+            crashReports.start()
+            await pro.revalidateIfNeeded()
+        }
     }
 
     // MARK: Permissions
@@ -177,8 +193,10 @@ final class AppModel {
 
     // MARK: Cleaning
 
-    func clean(_ items: [CleanableItem]) async {
-        guard phase == .idle, !items.isEmpty else { return }
+    /// Moves items to the Trash. With `showResult`, the result sheet opens afterwards.
+    @discardableResult
+    func clean(_ items: [CleanableItem], showResult: Bool = true) async -> CleanupOutcome? {
+        guard phase == .idle, !items.isEmpty else { return nil }
         phase = .cleaning
         defer { phase = .idle }
 
@@ -186,9 +204,41 @@ final class AppModel {
         let movedPaths = Set(outcome.record.items.map(\.id))
         report = report?.removing(paths: movedPaths)
         selection.subtract(movedPaths)
-        lastOutcome = outcome
+        findSpace.remove(paths: movedPaths)
+        if showResult { lastOutcome = outcome }
         diskStatus = DiskStatus.current()
         await reloadHistory()
+        return outcome
+    }
+
+    /// Scans the given categories and moves only the items marked Safe to the Trash. Returns the bytes freed.
+    func autoClean(categories: Set<CleanupCategory>) async -> Int64 {
+        guard phase == .idle, !categories.isEmpty else { return 0 }
+        phase = .scanning
+        let context = await makeContext()
+        let found = await engine.scan(context: context, categories: categories)
+        phase = .idle
+        let safe = found.items.filter { $0.confidence == .high }
+        return await clean(safe, showResult: false)?.freedBytes ?? 0
+    }
+
+    /// Everything marked Safe in the last scan.
+    var safeItems: [CleanableItem] {
+        report?.items.filter { $0.confidence == .high } ?? []
+    }
+
+    // MARK: Navigation
+
+    /// A page another part of the app asked the main window to show.
+    var requestedPage: SidebarItem?
+    /// Opens the main window. Set by the views that can reach SwiftUI's openWindow action.
+    @ObservationIgnored var openMainWindow: (() -> Void)?
+
+    func showPage(_ page: SidebarItem, rescan: Bool = false) {
+        openMainWindow?()
+        NSApp.activate(ignoringOtherApps: true)
+        requestedPage = page
+        if rescan { Task { await scan() } }
     }
 
     func cleanSelection(in category: CleanupCategory? = nil) async {

@@ -306,10 +306,8 @@ final class ProgressGate: @unchecked Sendable {
 }
 
 extension AppModel {
-    /// Moves personal files to the Trash and drops them from the Find Space lists.
+    /// Moves personal files to the Trash. `clean` also drops them from the Find Space lists.
     func trashFound(_ items: [CleanableItem]) async {
         await clean(items)
-        let moved = Set(lastOutcome?.record.items.map(\.id) ?? [])
-        findSpace.remove(paths: moved)
     }
 }

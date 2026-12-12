@@ -6,9 +6,73 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
+        TabView {
+            GeneralSettings()
+                .tabItem { Label { Text("General") } icon: { Image("glyph-sliders") } }
+            AutomationSettingsView()
+                .tabItem { Label { Text("Automation") } icon: { Image("glyph-calendar") } }
+            ProSettingsView()
+                .tabItem { Label { Text("Pro") } icon: { Image("glyph-star") } }
+            PrivacySettingsView()
+                .tabItem { Label { Text("Privacy") } icon: { Image("glyph-lock") } }
+        }
+        .frame(width: 580)
+        .background(Theme.window)
+        .foregroundStyle(Theme.ink)
+        .tint(Theme.ink)
+    }
+}
 
-        VStack(alignment: .leading, spacing: 16) {
+private struct SettingsPage<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                content
+            }
+            .padding(22)
+        }
+        .frame(height: 560)
+        .background(Theme.window)
+    }
+}
+
+private struct GeneralSettings: View {
+    @Environment(AppModel.self) private var model
+    @State private var opensAtLogin = LoginItem.isEnabled
+    @State private var loginError: String?
+
+    var body: some View {
+        @Bindable var model = model
+        @Bindable var automation = model.automation
+
+        SettingsPage {
+            SettingsCard(title: "Menu bar and login", glyph: "menubar", color: Theme.sky) {
+                Toggle(isOn: $automation.showInMenuBar) {
+                    SettingText(title: "Show in the menu bar", detail: "Free space at a glance, with one-click cleaning of Safe items.")
+                }
+                .toggleStyle(MistCheckboxStyle())
+                Toggle(isOn: Binding(
+                    get: { opensAtLogin },
+                    set: { newValue in
+                        do {
+                            try LoginItem.setEnabled(newValue)
+                            opensAtLogin = newValue
+                            loginError = nil
+                        } catch {
+                            loginError = "macOS didn't allow it: \(error.localizedDescription)"
+                        }
+                    }
+                )) {
+                    SettingText(title: "Open at login", detail: "Keeps alerts, the leftovers watcher and scheduled cleans working after a restart.")
+                }
+                .toggleStyle(MistCheckboxStyle())
+                if let loginError {
+                    Text(loginError).font(Theme.font(12)).foregroundStyle(Theme.rose)
+                }
+            }
+
             SettingsCard(title: "Scanning", glyph: "search", color: Theme.sky) {
                 Toggle(isOn: $model.showLowConfidence) {
                     Text("Show items that need a closer look")
@@ -55,18 +119,231 @@ struct SettingsView: View {
                 }
             }
 
-            SettingsCard(title: "Privacy", glyph: "sparkle", color: Theme.lilac) {
-                Text("Mac Cleaner works entirely on your Mac. It doesn't collect analytics or send your file list anywhere. The only network request is the optional update check.")
+        }
+    }
+}
+
+/// A setting's name and a line that explains it.
+private struct SettingText: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Theme.font(13.5, .semibold))
+            Text(detail)
+                .font(Theme.font(12.5))
+                .foregroundStyle(Theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct AutomationSettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    private static let weekdays = Calendar.current.weekdaySymbols
+
+    var body: some View {
+        @Bindable var automation = model.automation
+        let isPro = model.pro.isUnlocked
+
+        SettingsPage {
+            SettingsCard(title: "Clean automatically", glyph: "calendar", color: Theme.mint, badge: isPro ? nil : "Pro") {
+                Toggle(isOn: $automation.autoCleanEnabled) {
+                    SettingText(title: "Clean on a schedule", detail: "Runs quietly while Mac Cleaner is open or in the menu bar. Turn on Open at login so it keeps running after a restart.")
+                }
+                .toggleStyle(MistCheckboxStyle())
+                .disabled(!isPro)
+
+                HStack(spacing: 8) {
+                    Text("Every")
+                    Picker("Every", selection: $automation.frequency) {
+                        ForEach(AutomationSettings.Frequency.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    if automation.frequency == .weekly {
+                        Text("on")
+                        Picker("Day", selection: $automation.weekday) {
+                            ForEach(1...7, id: \.self) { Text(Self.weekdays[$0 - 1]).tag($0) }
+                        }
+                        .labelsHidden()
+                        .fixedSize()
+                    } else if automation.frequency == .monthly {
+                        Text("on the 1st")
+                    }
+                    Text("at")
+                    Picker("Hour", selection: $automation.hour) {
+                        ForEach(0..<24, id: \.self) { hour in
+                            Text(Self.hourTitle(hour)).tag(hour)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                .font(Theme.font(13))
+                .disabled(!isPro || !automation.autoCleanEnabled)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(AutomationSettings.schedulableCategories) { category in
+                        Toggle(isOn: Binding(
+                            get: { automation.categories.contains(category) },
+                            set: { on in
+                                if on { automation.categories.insert(category) } else { automation.categories.remove(category) }
+                            }
+                        )) {
+                            Text(category.title).font(Theme.font(13))
+                        }
+                        .toggleStyle(MistCheckboxStyle())
+                    }
+                }
+                .padding(.leading, 4)
+                .disabled(!isPro || !automation.autoCleanEnabled)
+
+                Text("Only items marked Safe are cleaned on a schedule, and they go to the Trash, so you can put them back.")
+                    .font(Theme.font(12.5))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                if !automation.autoCleanRuns.isEmpty {
+                    HairlineDivider().padding(.vertical, 2)
+                    SectionLabel("Recent automatic cleans")
+                    ForEach(automation.autoCleanRuns.prefix(4)) { run in
+                        HStack {
+                            Text(Format.dayAndTime(run.date) + (run.plannedDate == nil ? "" : " · ran late, your Mac was asleep"))
+                                .font(Theme.font(12.5))
+                                .foregroundStyle(Theme.inkSecondary)
+                            Spacer()
+                            Text(Format.bytes(run.bytes)).font(Theme.font(12.5, .bold))
+                        }
+                    }
+                }
+            }
+
+            SettingsCard(title: "Leftovers watcher", glyph: "eye", color: Theme.lilac, badge: isPro ? nil : "Pro") {
+                Toggle(isOn: Binding(
+                    get: { automation.watcherEnabled },
+                    set: { automation.watcherEnabled = $0; model.background?.restartWatcher() }
+                )) {
+                    SettingText(title: "Watch for apps moved to the Trash", detail: "Offers to remove an app's leftovers right after you delete it. It never removes anything on its own.")
+                }
+                .toggleStyle(MistCheckboxStyle())
+                .disabled(!isPro)
+            }
+
+            SettingsCard(title: "Low storage alerts", glyph: "bell", color: Theme.sky) {
+                Toggle(isOn: $automation.lowStorageAlerts) {
+                    SettingText(title: "Alert me when free space runs low", detail: "One notification, never a stream of them.")
+                }
+                .toggleStyle(MistCheckboxStyle())
+                HStack {
+                    Text("Alert below \(automation.lowStorageThresholdGB) GB free").font(Theme.font(13))
+                    Spacer()
+                    Stepper("GB", value: $automation.lowStorageThresholdGB, in: 5...200, step: 5)
+                        .labelsHidden()
+                }
+                .disabled(!automation.lowStorageAlerts)
+            }
+        }
+    }
+
+    static func hourTitle(_ hour: Int) -> String {
+        var components = DateComponents()
+        components.hour = hour
+        let date = Calendar.current.date(from: components) ?? Date()
+        return date.formatted(date: .omitted, time: .shortened)
+    }
+}
+
+private struct ProSettingsView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let pro = model.pro
+        SettingsPage {
+            switch pro.state {
+            case .testBuild:
+                SettingsCard(title: "Test build", glyph: "star", color: Theme.lilac) {
+                    Text("Every Pro feature is on in this build, because no store is set up yet. Once licensing is configured, Pro is a one-time purchase of \(pro.price).")
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(Theme.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            case .pro(let email):
+                SettingsCard(title: "Mac Cleaner Pro", glyph: "star", color: Theme.lilac) {
+                    Text("Pro is unlocked on this Mac. Thank you!").font(Theme.font(13.5, .semibold))
+                    if let email {
+                        Text("Licensed to \(email)").font(Theme.font(12.5)).foregroundStyle(Theme.inkSecondary)
+                    }
+                    if let key = pro.maskedKey {
+                        Text("License key \(key)").font(Theme.font(12.5)).foregroundStyle(Theme.inkSecondary)
+                    }
+                    Button("Deactivate on This Mac") { Task { await pro.deactivate() } }
+                        .buttonStyle(PillButtonStyle())
+                        .disabled(pro.isWorking)
+                    Text("Frees this Mac's activation so you can use the key on another Mac.")
+                        .font(Theme.font(12))
+                        .foregroundStyle(Theme.inkSecondary)
+                }
+            case .free:
+                UpgradeCard()
+            }
+        }
+    }
+}
+
+private struct PrivacySettingsView: View {
+    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var updater: UpdaterController
+
+    var body: some View {
+        @Bindable var crashReports = model.crashReports
+
+        SettingsPage {
+            SettingsCard(title: "Everything stays on your Mac", glyph: "lock", color: Theme.mint) {
+                Text("No analytics. Scans never leave your computer. The only things Mac Cleaner ever sends are the update check, license checks for Pro, and crash reports you agree to send.")
                     .font(Theme.font(12.5))
                     .foregroundStyle(Theme.inkSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            SettingsCard(title: "Crash reports", glyph: "bug", color: Theme.lilac) {
+                HStack {
+                    SettingText(title: "If Mac Cleaner ever crashes", detail: "It asks before sending a report.")
+                    Spacer()
+                    Picker("Crash reports", selection: $crashReports.policy) {
+                        ForEach(CrashReporter.Policy.allCases) { Text($0.title).tag($0) }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                }
+                Text("A report holds the app version, your macOS version and where in the code the crash happened. It never includes file names, folder paths or anything Mac Cleaner found on your Mac.")
+                    .font(Theme.font(12.5))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            SettingsCard(title: "Updates", glyph: "sparkle", color: Theme.sky) {
+                if updater.isConfigured {
+                    Toggle(isOn: Binding(
+                        get: { updater.automaticallyChecksForUpdates },
+                        set: { updater.automaticallyChecksForUpdates = $0 }
+                    )) {
+                        SettingText(title: "Check for updates automatically", detail: "Asks before installing. Only sends the app and macOS version.")
+                    }
+                    .toggleStyle(MistCheckboxStyle())
+                    Button("Check Now") { updater.checkForUpdates() }
+                        .buttonStyle(PillButtonStyle())
+                        .disabled(!updater.canCheckForUpdates)
+                } else {
+                    Text("Automatic updates turn on once an update feed is set up. Until then, download new versions from the website.")
+                        .font(Theme.font(12.5))
+                        .foregroundStyle(Theme.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
-        .padding(22)
-        .frame(width: 540)
-        .background(Theme.window)
-        .foregroundStyle(Theme.ink)
-        .tint(Theme.ink)
     }
 }
 
@@ -74,6 +351,7 @@ private struct SettingsCard<Content: View>: View {
     let title: String
     let glyph: String
     let color: Color
+    var badge: String?
     @ViewBuilder var content: Content
 
     var body: some View {
@@ -82,6 +360,14 @@ private struct SettingsCard<Content: View>: View {
                 IconTile(glyph: glyph, color: color, size: 28)
                 Text(title)
                     .font(Theme.font(15, .bold))
+                if let badge {
+                    Text(badge)
+                        .font(Theme.font(11, .bold))
+                        .foregroundStyle(Theme.violet)
+                        .padding(.horizontal, 8)
+                        .frame(height: 20)
+                        .background(Theme.violetBackground, in: Capsule())
+                }
             }
             .padding(.bottom, 4)
             content
@@ -122,7 +408,7 @@ struct OnboardingView: View {
                     FeatureTile(glyph: "undo", color: Theme.mint, title: "Undo",
                                 text: "Nothing is deleted outright. Put anything back from History.")
                     FeatureTile(glyph: "shield", color: Theme.mint, title: "Stay safe",
-                                text: "System files, documents, photos, mail and keychains are never touched.")
+                                text: "System files, mail and keychains are never touched. Your own files go only when you pick them.")
                 }
             }
             .padding(.top, 24)

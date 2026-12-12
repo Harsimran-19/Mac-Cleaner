@@ -26,6 +26,14 @@ final class UpdaterController: ObservableObject {
     func checkForUpdates() {
         controller?.checkForUpdates(nil)
     }
+
+    var automaticallyChecksForUpdates: Bool {
+        get { controller?.updater.automaticallyChecksForUpdates ?? false }
+        set {
+            objectWillChange.send()
+            controller?.updater.automaticallyChecksForUpdates = newValue
+        }
+    }
 }
 
 struct CheckForUpdatesView: View {

@@ -16,4 +16,14 @@ MC_CODE_SIGN_IDENTITY = -
 SPARKLE_FEED_URL =
 SPARKLE_PUBLIC_KEY =
 
+// Pro licensing through Polar (polar.sh). Leave the organization ID empty for a test build,
+// which turns every Pro feature on. The checkout link is the Polar checkout for the Pro product.
+MC_LICENSE_ORG_ID =
+MC_CHECKOUT_URL =
+// The price shown on the upgrade screen, such as "19 USD". Leave empty to show $19.
+MC_PRO_PRICE =
+
+// Where "Send Report" posts a crash report (JSON over HTTPS). Leave empty to offer saving the report instead.
+MC_CRASH_REPORT_URL =
+
 #include? "Local.xcconfig"

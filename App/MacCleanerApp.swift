@@ -1,7 +1,9 @@
+import AppKit
 import SwiftUI
 
 @main
 struct MacCleanerApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
     @StateObject private var updater = UpdaterController()
 
@@ -31,7 +33,28 @@ struct MacCleanerApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .environmentObject(updater)
                 .preferredColorScheme(.light)
         }
+
+        MenuBarExtra(isInserted: Binding(
+            get: { model.automation.showInMenuBar },
+            set: { model.automation.showInMenuBar = $0 }
+        )) {
+            MenuBarView()
+                .environment(model)
+        } label: {
+            MenuBarLabel()
+                .environment(model)
+        }
+        .menuBarExtraStyle(.window)
+    }
+}
+
+/// Keeps Mac Cleaner running in the menu bar after its window closes, so alerts,
+/// the leftovers watcher and scheduled cleans keep working.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !UserDefaults.standard.bool(forKey: "showInMenuBar")
     }
 }

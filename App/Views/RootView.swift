@@ -16,6 +16,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var selection: SidebarItem = .overview
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var model = model
@@ -38,6 +39,25 @@ struct RootView: View {
         .tint(Theme.ink)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.refreshPermissions()
+        }
+        .onAppear {
+            model.openMainWindow = { openWindow(id: "main") }
+            if let page = model.requestedPage {
+                selection = page
+                model.requestedPage = nil
+            }
+        }
+        .onChange(of: model.requestedPage) { _, page in
+            guard let page else { return }
+            selection = page
+            model.requestedPage = nil
+        }
+        .sheet(isPresented: Binding(
+            get: { hasCompletedOnboarding && model.crashReports.policy == .ask && !model.crashReports.pending.isEmpty },
+            set: { if !$0 { model.crashReports.discardAll() } }
+        )) {
+            CrashReportSheet()
+                .environment(model)
         }
         .sheet(isPresented: Binding(
             get: { !hasCompletedOnboarding },
@@ -72,11 +92,26 @@ struct RootView: View {
         case .overview:
             OverviewView(selection: $selection)
         case .largeFiles:
-            LargeFilesView()
+            if model.pro.isUnlocked {
+                LargeFilesView()
+            } else {
+                UpgradeView(title: "Large & Old Files", glyph: "bigfile",
+                            pitch: "Find big files you haven't opened in months, such as old videos, disk images and archives, and remove the ones you no longer need.")
+            }
         case .duplicates:
-            DuplicatesView()
+            if model.pro.isUnlocked {
+                DuplicatesView()
+            } else {
+                UpgradeView(title: "Duplicates", glyph: "duplicates",
+                            pitch: "Find files you have twice and photos that are near-copies of each other. One copy of everything always stays.")
+            }
         case .diskMap:
-            DiskMapView(selection: $selection)
+            if model.pro.isUnlocked {
+                DiskMapView(selection: $selection)
+            } else {
+                UpgradeView(title: "Disk Map", glyph: "diskmap",
+                            pitch: "See your whole Mac drawn to scale, so you can spot what fills it at a glance and jump straight to what's safe to clean.")
+            }
         case .category(let category):
             CategoryView(category: category)
                 .id(category)
@@ -116,6 +151,7 @@ struct Sidebar: View {
                         title: "Large & Old Files",
                         glyph: "bigfile",
                         trailing: model.findSpace.largeFiles.map { files in Format.bytes(files.reduce(0) { $0 + $1.sizeInBytes }) },
+                        isLocked: !model.pro.isUnlocked,
                         isSelected: selection == .largeFiles
                     ) {
                         selection = .largeFiles
@@ -124,11 +160,12 @@ struct Sidebar: View {
                         title: "Duplicates",
                         glyph: "duplicates",
                         trailing: model.findSpace.duplicateGroups.map { _ in Format.bytes(model.findSpace.duplicateReclaimable) },
+                        isLocked: !model.pro.isUnlocked,
                         isSelected: selection == .duplicates
                     ) {
                         selection = .duplicates
                     }
-                    SidebarRow(title: "Disk Map", glyph: "diskmap", isSelected: selection == .diskMap) {
+                    SidebarRow(title: "Disk Map", glyph: "diskmap", isLocked: !model.pro.isUnlocked, isSelected: selection == .diskMap) {
                         selection = .diskMap
                     }
 
@@ -208,6 +245,8 @@ private struct SidebarRow: View {
     let title: String
     let glyph: String
     var trailing: String?
+    /// Shows a Pro badge instead of the trailing text.
+    var isLocked = false
     let isSelected: Bool
     let action: () -> Void
 
@@ -221,7 +260,14 @@ private struct SidebarRow: View {
                     .font(Theme.font(13.5, isSelected ? .bold : .medium))
                     .lineLimit(1)
                 Spacer(minLength: 6)
-                if let trailing {
+                if isLocked {
+                    Text("PRO")
+                        .font(Theme.font(10, .bold))
+                        .foregroundStyle(Theme.violet)
+                        .padding(.horizontal, 6)
+                        .frame(height: 18)
+                        .background(Theme.violetBackground, in: Capsule())
+                } else if let trailing {
                     Text(trailing)
                         .font(Theme.font(12, .medium))
                         .foregroundStyle(Theme.inkSecondary)
